@@ -206,6 +206,20 @@ body.ingame #phone{display:none}
 #feel{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}#feel i{position:absolute;font-style:normal;will-change:transform,opacity}#feel .r{width:120px;height:120px;border-radius:50%;border:10px solid var(--c);box-sizing:border-box}#feel .p{width:26px;height:26px;border-radius:9px;background:var(--c);border:3px solid var(--brown);box-sizing:border-box}#feel .t{font-size:42px;color:#ffe45c;-webkit-text-stroke:9px #5b2c14;paint-order:stroke fill;white-space:nowrap;font-family:inherit}
 #feelBtn{display:block;margin:14px auto 6px;font-size:15px;padding:.4em 1em .5em;border-width:3px;box-shadow:0 3px 0 var(--brown);opacity:.85}
 
+/* 시작 화면 정리: 게임 규칙·미니게임 창 */
+#setCard{gap:20px;padding:30px 30px 32px;justify-content:space-between}#setCard .orow{font-size:32px}#setCard .nums button{width:96px;height:64px;font-size:36px}
+#teamNames label{height:62px}#teamNames input{font-size:23px}#est{font-size:24px;margin:0}#setCard #startBtn{height:118px;font-size:62px}
+.menus{display:flex;gap:16px}.menus button{flex:1;height:136px;padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#6fd0ea,#2d93bd);color:#fff;border-width:5px;border-radius:24px;box-shadow:0 7px 0 var(--brown)}.menus b{font-weight:400;font-size:34px;text-shadow:0 3px 0 #0003;white-space:nowrap}.menus small{font-size:17px;white-space:nowrap}
+#setCard .duo{margin:0}#setCard .duo button{height:62px;font-size:25px}
+#popBg{position:absolute;inset:-100vh -100vw;background:#2b160a99;z-index:9;display:grid;place-items:center}
+.pop{position:relative;width:1120px;padding:34px 52px 40px;animation:pop .28s cubic-bezier(.2,1.5,.5,1)}.pop h2{font-weight:400;font-size:62px;text-align:center;line-height:1.1;margin-bottom:22px}
+.px{position:absolute;right:26px;top:26px;width:68px;height:68px;padding:0;font-size:32px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:15px 6px;border-bottom:3px dashed #e3c894}.prow:last-child{border:0}.prow b{display:block;font-weight:400;font-size:35px;line-height:1.25}.prow small,.pop .mt small{font-size:24px;color:#7d5c3c}
+.prow>button,.prow .nums button{flex:none;width:130px;height:66px;padding:0;font-size:30px}.prow .nums{flex:none;gap:14px}#rulePop .nums button{width:92px;font-size:34px}
+.pnote{list-style:none;background:#f3e0b6;border-radius:22px;padding:16px 28px;margin-top:12px;font-size:25px;line-height:1.6}.pnote li::before{content:"• "}
+.pok{display:block;margin:26px auto 0;width:320px;height:78px;padding:0;font-size:38px;color:#fff;background:linear-gradient(#ffc64d,#ff7f36);text-shadow:0 3px 0 #a8431a}
+.pop .mt{font-size:35px;margin:16px 6px 14px}.pop #solo{gap:16px 14px}.pop #solo button{height:112px;font-size:27px;border-width:4px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.pop #solo i{font-style:normal;font-size:40px}
+
 </style>
 </head>
 <body>
@@ -226,14 +240,33 @@ body.ingame #phone{display:none}
       <div class="wcard" id="setCard">
         <div class="orow"><span>팀 수</span><span id="optTeams" class="nums"></span></div>
         <div id="teamNames"></div>
-        <div class="orow"><span>팀당 말</span><span id="optPieces" class="nums"></span></div>
-        <div class="toggles"><button id="optBack"></button><button id="partyBtn"></button><button id="mineCfg"></button><button id="guideCfg"></button></div>
-        <div class="orow lvr"><span>미니게임 난이도</span><span id="optLevel" class="nums"></span></div>
         <div id="est"></div>
         <button id="startBtn">게임 시작!</button>
+        <div class="menus"><button id="ruleBtn"><b>📜 게임 규칙</b><small id="ruleSum"></small></button><button id="gameBtn"><b>🎮 미니게임</b><small id="gameSum"></small></button></div>
         <div class="duo"><button id="resumeBtn">이어서 하기</button><button id="simBtn">컴퓨터끼리 보기</button></div>
-        <div class="mt">미니게임만 하기</div>
+      </div>
+    </div>
+    <div id="popBg" class="hide">
+      <div class="wcard pop hide" id="rulePop" role="dialog" aria-label="게임 규칙">
+        <button class="px" aria-label="닫기">✕</button><h2>게임 규칙</h2>
+        <div class="prows">
+          <div class="prow"><div><b>팀당 말</b><small>말이 모두 먼저 난 팀이 이겨요</small></div><span id="optPieces" class="nums"></span></div>
+          <div class="prow"><div><b>백도</b><small>표시된 윷만 뒤집히면 뒤로 1칸</small></div><button id="optBack"></button></div>
+          <div class="prow"><div><b>지뢰</b><small>팀마다 1개, 우리 말이 있는 칸에 몰래 묻기</small></div><button id="mineCfg"></button></div>
+          <div class="prow"><div><b>한 바퀴 게임</b><small>모든 팀이 한 번씩 던지면 다 함께 미니게임, 이기면 보너스 칸</small></div><button id="partyBtn"></button></div>
+        </div>
+        <ul class="pnote"><li>윷·모가 나오거나 상대 말을 잡으면 한 번 더 던져요. 업을 때는 더 던지지 않아요.</li><li>상대 말을 잡으려면 미니게임에서 이겨야 해요.</li><li>말이 나면 남은 결과는 사라지고 차례가 넘어가요.</li></ul>
+        <button class="pok">확인</button>
+      </div>
+      <div class="wcard pop hide" id="gamePop" role="dialog" aria-label="미니게임">
+        <button class="px" aria-label="닫기">✕</button><h2>미니게임</h2>
+        <div class="prows">
+          <div class="prow"><div><b>난이도</b><small>윷놀이 중에 나오는 미니게임에도 적용돼요</small></div><span id="optLevel" class="nums"></span></div>
+          <div class="prow"><div><b>게임 방법 설명</b><small>처음 나오는 게임만 방법을 알려 줘요</small></div><button id="guideCfg"></button></div>
+        </div>
+        <div class="mt">미니게임만 하기 <small>누르면 바로 시작해요</small></div>
         <div id="solo"></div>
+        <button class="pok">확인</button>
       </div>
     </div>
     <div id="hud" class="hide">
@@ -1552,6 +1585,8 @@ function startHost(){
     for(const pid of conns.keys())sendTo(pid);
   }
   function seg(el,values,cur,fn){
+    /* 누르는 도중에 버튼이 새로 만들어지면 눌림이 사라지므로 있던 버튼을 그대로 씀 */
+    if(el.children.length===values.length)return values.forEach((v,i)=>{const b=el.children[i];b.textContent!==String(v)&&(b.textContent=v);b.className=v===cur?"on":"";b.onclick=()=>fn(v)});
     el.replaceChildren(...values.map(v=>{const b=document.createElement("button");b.textContent=v;if(v===cur)b.className="on";b.onclick=()=>fn(v);return b}));
   }
   const chip=(p,removable)=>`<span class="chip${online(p.pid)?"":" off"}" style="background:${TEAMS[p.team].color}">${esc(p.name)}${rtts.has(p.pid)&&online(p.pid)?` <small style="opacity:.8;font-weight:500">${rtts.get(p.pid)}ms</small>`:""}${removable?`<button data-kick="${esc(p.pid)}" title="내보내기">✕</button>`:""}</span>`;
@@ -1596,7 +1631,10 @@ function startHost(){
     const t=S.cfg.teams,p=S.cfg.pieces,base={2:{2:5,3:8,4:11},3:{2:9,3:15,4:21},4:{2:14,3:25,4:37}}[t][p],r={2:8,3:11,4:15}[p];
     return Math.round(S.cfg.party!==false?(base+(r-1)*.85)*.88:base);
   }
-  const sw=(el,name,on)=>{el.className=on?"on":"";el.textContent=`${name} ${on?"켜짐":"꺼짐"}`};
+  const sw=(el,name,on)=>{el.className=on?"on":"";el.textContent=on?"켜짐":"꺼짐";el.setAttribute("aria-label",`${name} ${on?"켜짐":"꺼짐"}`)};
+  /* 시작 화면의 게임 규칙·미니게임 창 */
+  let pop=null;
+  const openPop=id=>{pop=id;render()};
   function render(){
     const lobby=S.phase==="lobby",over=S.phase==="over";
     if(!mini.active())bgm.want(lobby?"lobby":S.phase==="play"?"play":null);
@@ -1615,6 +1653,10 @@ function startHost(){
       update()});
     nameInputs();
     seg($("optPieces"),[2,3,4],S.cfg.pieces,v=>{S.cfg.pieces=v;update()});
+    if(!lobby||mini.active())pop=null;
+    $("popBg").classList.toggle("hide",!pop);for(const id of ["rulePop","gamePop"])$(id).classList.toggle("hide",pop!==id);
+    $("ruleSum").textContent=`말 ${S.cfg.pieces}개 · 백도 ${S.cfg.backdo?"켜짐":"꺼짐"} · 지뢰 ${S.cfg.mine!==false?"켜짐":"꺼짐"}`;
+    $("gameSum").textContent=`난이도 ${LEVELS[S.cfg.level??1]} · 설명 ${S.cfg.guide!==false?"켜짐":"꺼짐"}`;
     $("est").textContent=`예상 시간 약 ${estimate()}분`;
     $("roster").innerHTML=[...Array(S.cfg.teams).keys()].map(t=>`<div><b style="color:${TEAMS[t].color}">${esc(tname(t))}</b><small>${members(t).length}/${TEAM_MAX}</small><span>${members(t).map(p=>chip(p,lobby)+(p.ready&&lobby?"<u>준비</u>":"")).join("")||`<em>기다리는 중…</em>`}</span></div>`).join("");
     $("resumeBtn").disabled=!S.resume;{const n=new Set(S.players.filter(p=>!p.bot).map(p=>p.team)).size;$("startBtn").disabled=n<1;$("startBtn").textContent=n===1?"컴퓨터와 시작!":"게임 시작!"}
@@ -1664,8 +1706,11 @@ function startHost(){
     for(const t of [a,b])if(!members(t).some(m=>online(m.pid)))S.players.push({pid:"bot-"+t,name:"컴퓨터"+(t+1),team:t,bot:true});
     const all=Object.keys(MG).filter(k=>k!==S.mgLast);mini.start(a,b,end,{type:type||all[Math.random()*all.length|0],solo:true});
   }
-  const SOLO=[["","🎲 랜덤"],["tug","줄다리기"],["toho","투호"],["jegi","제기차기"],["mugung","무궁화 꽃"],["bak","박 터뜨리기"],["gama","꽃가마"],["paengi","팽이치기"],["yeon","연날리기"],["tteok","떡메치기"],["gang","강강술래"]];
-  $("solo").replaceChildren(...SOLO.map(([k,label])=>{const btn=document.createElement("button");btn.textContent=label;btn.dataset.g=k;btn.onclick=()=>{snd.sfx("click",0,.6);startSolo(k||undefined)};return btn}));
+  const SOLO=[["","랜덤"],["tug","줄다리기"],["toho","투호"],["jegi","제기차기"],["mugung","무궁화 꽃"],["bak","박 터뜨리기"],["gama","꽃가마"],["paengi","팽이치기"],["yeon","연날리기"],["tteok","떡메치기"],["gang","강강술래"]];
+  $("solo").replaceChildren(...SOLO.map(([k,label])=>{const btn=document.createElement("button");btn.innerHTML=`<i>${{"":"🎲",tug:"💪",toho:"🏺",jegi:"🪶",mugung:"🌺",bak:"🎊",gama:"🌸",paengi:"🌀",yeon:"🪁",tteok:"🍡",gang:"🌕"}[k]}</i>${label}`;btn.dataset.g=k;btn.onclick=()=>{snd.sfx("click",0,.6);startSolo(k||undefined)};return btn}));
+  $("ruleBtn").onclick=()=>{snd.sfx("click",0,.6);openPop("rulePop")};$("gameBtn").onclick=()=>{snd.sfx("click",0,.6);openPop("gamePop")};
+  $("popBg").onclick=e=>{if(e.target===$("popBg")||e.target.closest(".px,.pok")){snd.sfx("click",0,.6);openPop(null)}};
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&pop)openPop(null)});
   $("resumeBtn").onclick=()=>{
     const g=S.resume;if(!g||mini.active())return;
     stopCountdown();fx.unlock();
