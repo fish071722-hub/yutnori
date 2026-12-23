@@ -162,6 +162,7 @@ body.ingame #phone{display:none}
 .spin{position:absolute;left:50%;top:45%;width:230px;height:230px;margin:-115px;border-radius:50%;border:12px dashed #ffe45c;display:grid;place-items:center;font-size:130px;color:#ffe45c;-webkit-text-stroke:12px #5b2c14;paint-order:stroke fill}
 .tiltBar{position:relative;width:84%;height:40px;border:6px solid var(--brown);border-radius:24px;background:#fffaf0;margin-bottom:20px}.tiltBar i{position:absolute;top:50%;left:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:radial-gradient(#ffe08a,#ff9f2e);border:6px solid var(--brown)}
 #overBig{position:absolute;left:0;width:1390px;top:400px;text-align:center;font-size:170px;line-height:1.1;color:#ffcf3f;-webkit-text-stroke:32px #5b2c14;paint-order:stroke fill;filter:drop-shadow(0 12px 0 #3d1d0c);animation:pop .5s cubic-bezier(.2,2,.5,1)}
+#dupe{position:absolute;left:50%;top:180px;transform:translateX(-50%);z-index:8;font-size:22px;background:#ffe2a8;white-space:nowrap}
 
 </style>
 </head>
@@ -203,6 +204,7 @@ body.ingame #phone{display:none}
     </div>
     <div id="mg" class="hide"></div>
     <div id="audioBtns"><button id="soundBtn">🔊 소리 켜기</button><button id="bgmBtn"></button></div>
+    <button id="dupe" class="hide">다른 탭에서도 게임이 열려 있어 이 탭은 소리를 껐어요 · 누르면 여기서 켜기</button>
     <div id="status" class="hide"></div>
   </div>
 </div>
@@ -240,6 +242,7 @@ body.ingame #phone{display:none}
     </div>
     <div id="mineBox" class="card hide" style="margin-top:12px;text-align:center"><div id="mineSpots"></div><button id="mineBtn" class="full" style="background:#4a2c2a;color:#fff"></button></div>
     <div id="waitList" class="card hide" style="margin-top:12px"></div>
+    <button id="soloVs" class="primary full hide" style="margin-top:12px">🤖 컴퓨터와 바로 하기</button>
     <button id="readyBtn" class="primary full hide" style="margin-top:12px;font-size:1.3rem"></button>
     <div id="pBoard" class="card" style="margin-top:12px;padding:6px"></div>
     <button id="changeBtn" class="full hide" style="margin-top:8px">이름·팀 바꾸기</button>
@@ -469,7 +472,9 @@ const snd=(()=>{
       ac.resume();
     }catch(e){}
   }
+  let muted=false;
   function play(name,delay=0,vol=1){
+    if(muted)return null;
     if(!ac||ac.state!=="running"||!buf[name])return null;
     if(!/^sfx_(clack|move|step|dash|pull|beat|pound|flip|kick|bean|whip|coin|whoosh|ding|thud|drop|crack|clash|cmd|click|trip|ow|fall|zap|join|turn)/.test(name))setTimeout(()=>bgm.duck(buf[name].duration*1000),delay*1000);
     const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf[name];g.gain.value=vol;src.connect(g).connect(ac.destination);src.start(ac.currentTime+delay);return src;
@@ -495,7 +500,7 @@ const snd=(()=>{
     for(const [at,v] of list)for(let k=0;k<3;k++)
       play("sfx_clack"+(1+Math.floor(Math.random()*4)),at+(k?.012+Math.random()*.063:0),v*[1,.75,.55][k]);
   }
-  return {on:()=>ac?.state==="running",unlock,voice,stop,clacks,sfx:(n,d,v)=>play("sfx_"+n,d,v),setTeam:t=>{gender=genderOf(t)}};
+  return {on:()=>ac?.state==="running",mute(v){muted=v;if(v)stop()},unlock,voice,stop,clacks,sfx:(n,d,v)=>play("sfx_"+n,d,v),setTeam:t=>{gender=genderOf(t)}};
 })();
 addEventListener("pointerdown",()=>snd.unlock());
 
@@ -706,14 +711,14 @@ function makeFx3d(fallback){
 
 /* ───────── 배경음악: bgm 폴더의 파일을 상황에 맞춰 틀어 줌(큰 화면만) ───────── */
 const bgm=(()=>{
-  const LISTS={lobby:["lobby"],play:["play1","play2","play3"],tug:["mg_tug"],toho:["mg_toho"],jegi:["mg_jegi"],mugung:["mg_mugung"]};
+  const LISTS={lobby:["lobby"],play:["play1","play2"],tug:["mg_tug"],toho:["mg_toho"],jegi:["mg_jegi"],mugung:["mg_mugung"]};
   /* 새 게임 6종은 미니게임 음악 네 곡을 차례로 돌려 씀(직전 곡은 건너뜀) */
   const MINI=["mg_tug","mg_toho","mg_jegi","mg_mugung"],SHARE=["bak","gama","paengi","yeon","tteok","gang"];let turn=0,lastMini="";
-  let el=null,mode=null,i=0,off=false,missing=false,unlocked=false;
+  let el=null,mode=null,i=0,off=false,missing=false,unlocked=false,muted=false;
   try{off=localStorage.getItem("yut-bgm")==="off"}catch(e){}
   const src=()=>{const n=LISTS[mode][i%LISTS[mode].length];return (typeof BGM!=="undefined"&&BGM[n])||"bgm/"+n+".mp3"};
   function start(){
-    if(!el||!mode||off)return;
+    if(!el||!mode||off||muted)return;
     el.play().then(()=>{unlocked=true}).catch(()=>{});
   }
   function load(){
@@ -730,7 +735,7 @@ const bgm=(()=>{
     if(SHARE.includes(m)){if(MINI[turn%4]===lastMini)turn++;LISTS[m]=[MINI[turn++%4]]}
     if(m&&LISTS[m][0].startsWith("mg_"))lastMini=LISTS[m][0];
     if(!m){el&&el.pause();return}
-    if(m==="play")i=Math.floor(Math.random()*3);else i=0;
+    if(m==="play")i=Math.floor(Math.random()*2);else i=0;
     load();start();
   }
   /* 말소리·효과음이 나올 때는 음악을 줄임 */
@@ -745,7 +750,7 @@ const bgm=(()=>{
     duck(ms){duckUntil=Math.max(duckUntil,Date.now()+ms)},
     kick(){if(el&&el.paused)start()},
     toggle(){off=!off;try{localStorage.setItem("yut-bgm",off?"off":"on")}catch(e){}off?el&&el.pause():start();return !off},
-    on:()=>!off,missing:()=>missing
+    on:()=>!off,missing:()=>missing,mute(v){muted=v;v?el&&el.pause():start()}
   };
 })();
 
@@ -1370,7 +1375,7 @@ function startHost(){
   function startSim(){
     S.players=S.players.filter(p=>!p.bot);
     for(let t=0;t<S.cfg.teams;t++)if(!members(t).length)S.players.push({pid:"bot-"+t,name:"컴퓨터"+(t+1),team:t,bot:true});
-    S.sim={auto:true};startGame();
+    S.sim={auto:true,vs:S.players.some(p=>!p.bot)};startGame();
   }
   let idle=0;
   setInterval(()=>{
@@ -1461,10 +1466,10 @@ function startHost(){
     seg($("optPieces"),[2,3,4],S.cfg.pieces,v=>{S.cfg.pieces=v;update()});
     $("est").textContent=`예상 시간 약 ${estimate()}분`;
     $("roster").innerHTML=[...Array(S.cfg.teams).keys()].map(t=>`<div><b style="color:${TEAMS[t].color}">${esc(tname(t))}</b><small>${members(t).length}/${TEAM_MAX}</small><span>${members(t).map(p=>chip(p,lobby)+(p.ready&&lobby?"<u>준비</u>":"")).join("")||`<em>기다리는 중…</em>`}</span></div>`).join("");
-    $("resumeBtn").disabled=!S.resume;$("startBtn").disabled=new Set(S.players.map(p=>p.team)).size<2;
+    $("resumeBtn").disabled=!S.resume;{const n=new Set(S.players.filter(p=>!p.bot).map(p=>p.team)).size;$("startBtn").disabled=n<1;$("startBtn").textContent=n===1?"컴퓨터와 시작!":"게임 시작!"}
     if(!anim)board.draw(S.pieces);
     board.hints(anim?[]:moveHints());
-    $("simBox").classList.toggle("hide",lobby||!S.sim);
+    $("simBox").classList.toggle("hide",lobby||!S.sim||S.sim.vs);
     if(lobby)return;
     if(S.sim){
       $("simPlay").textContent=S.sim.auto?"⏸ 일시정지":"▶ 자동 진행";
@@ -1524,7 +1529,7 @@ function startHost(){
   $("partyBtn").onclick=()=>{S.cfg.party=S.cfg.party===false;update()};
   $("mineCfg").onclick=()=>{S.cfg.mine=S.cfg.mine===false;update()};
   $("optBack").onclick=()=>{S.cfg.backdo=!S.cfg.backdo;update()};
-  $("startBtn").onclick=()=>{S.sim=null;S.players=S.players.filter(p=>!p.bot);startGame()};
+  $("startBtn").onclick=()=>{fx.unlock();if(new Set(S.players.filter(p=>!p.bot).map(p=>p.team)).size===1)return startSim();S.sim=null;S.players=S.players.filter(p=>!p.bot);startGame()};
   $("simBtn").onclick=()=>{fx.unlock();startSim()};
   $("simPlay").onclick=()=>{S.sim.auto=!S.sim.auto;update()};
   $("force").onclick=e=>{const v=e.target.dataset.v;if(v&&S.sim&&S.phase==="play")throwYut(curPlayer().name,Number(v))};
@@ -1553,6 +1558,7 @@ function startHost(){
       if(S.phase==="lobby")stopCountdown();
       return update();
     }
+    if(d.t==="solo"&&me&&S.phase==="lobby"&&!mini.active()&&S.players.filter(p=>!p.bot).every(p=>p.team===me.team||!online(p.pid))){S.players=S.players.filter(p=>p.bot||online(p.pid));stopCountdown();return startSim()}
     if(d.t==="shake"&&me)return onShake(me);
     if(d.t==="mg")return mini.input(pid,d);
     if(d.t==="ready"&&me&&S.phase==="lobby"){me.ready=!!d.ready;if(allIn())startCountdown();else stopCountdown();return update()}
@@ -1584,6 +1590,10 @@ function startHost(){
     S=Object.assign(fresh(S.cfg,S.players.filter(p=>!p.bot)),{seq:S.seq,mgLast:S.mgLast,mgPlayed:S.mgPlayed,resume});
     S.players.forEach(p=>p.ready=false);save();
   }
+  /* 같은 컴퓨터에서 게임을 여러 탭에 열면 마지막에 연 탭에서만 소리가 남 */
+  const sound=v=>{bgm.mute(!v);snd.mute(!v);$("dupe").classList.toggle("hide",v)};
+  try{const ch=new BroadcastChannel("yut-one-sound"),me=Math.random();ch.onmessage=e=>{if(e.data!==me)sound(false)};ch.postMessage(me);$("dupe").onclick=()=>{sound(true);ch.postMessage(me)}}catch(e){}
+  save();   /* 새로고침해도 방 주소(QR)가 바뀌지 않게 */
   render();connect();
   let onlineKey="";
   setInterval(()=>{const k=S.players.map(p=>online(p.pid)?Math.round((rtts.get(p.pid)||0)/10):"x").join();if(k!==onlineKey){onlineKey=k;update()}},2000);
@@ -1651,6 +1661,7 @@ function startPhone(code){
     $("waitList").classList.toggle("hide",!waiting);
     $("pBoard").classList.toggle("hide",waiting);
     $("readyBtn").classList.toggle("hide",!waiting);
+    $("soloVs").classList.toggle("hide",!waiting||V.counts.filter(n=>n>0).length!==1);
     $("readyBtn").textContent=me.ready?"준비 취소":"👍 준비 완료";
     if(waiting)$("waitList").innerHTML=[...Array(V.cfg.teams).keys()].map(t=>`<div><b style="color:${TEAMS[t].color}">${esc(teamName(V.cfg,t))}</b> ${V.counts[t]}/6명<br><small>${V.roster.filter(p=>p.team===t).map(p=>esc(p.name)+(p.ready?" ✅":"")).join(", ")||"아직 없음"}</small></div>`).join("");
     $("me").innerHTML=`<img class="face" src="${PIECES[TEAMS[me.team].art+"_1"]}" alt=""><span class="chip" style="background:${TEAMS[me.team].color}">${esc(teamLabel(V.cfg,me.team))}</span> <b>${esc(me.name)}</b> <small id="rtt" style="float:right;opacity:.65"></small>`;showRtt();
@@ -1718,6 +1729,7 @@ function startPhone(code){
   };
   $("changeBtn").onclick=()=>{editing=true;team=view.me.team;render()};
   $("shakeBtn").onclick=enableShake;
+  $("soloVs").onclick=()=>{enableShake();send({t:"solo"})};
   $("readyBtn").onclick=()=>{enableShake();send({t:"ready",ready:!view.me.ready})};
   connect();
 }
