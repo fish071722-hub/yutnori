@@ -211,7 +211,7 @@ body.ingame #phone{display:none}
 #teamNames label{height:62px}#teamNames input{font-size:23px}#est{font-size:24px;margin:0}#setCard #startBtn{height:118px;font-size:62px}
 .menus{display:flex;gap:16px}.menus button{flex:1;height:136px;padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#6fd0ea,#2d93bd);color:#fff;border-width:5px;border-radius:24px;box-shadow:0 7px 0 var(--brown)}.menus b{font-weight:400;font-size:34px;text-shadow:0 3px 0 #0003;white-space:nowrap}.menus small{font-size:17px;white-space:nowrap}
 #setCard .duo{margin:0}#setCard .duo button{height:62px;font-size:25px}
-#popBg{position:absolute;inset:-100vh -100vw;background:#2b160a99;z-index:9;display:grid;place-items:center}
+#popBg,#askBg{position:absolute;inset:-100vh -100vw;background:#2b160a99;z-index:9;display:grid;place-items:center}
 .pop{position:relative;width:1120px;padding:34px 52px 40px;animation:pop .28s cubic-bezier(.2,1.5,.5,1)}.pop h2{font-weight:400;font-size:62px;text-align:center;line-height:1.1;margin-bottom:22px}
 .px{position:absolute;right:26px;top:26px;width:68px;height:68px;padding:0;font-size:32px}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:15px 6px;border-bottom:3px dashed #e3c894}.prow:last-child{border:0}.prow b{display:block;font-weight:400;font-size:35px;line-height:1.25}.prow small,.pop .mt small{font-size:24px;color:#7d5c3c}
@@ -219,6 +219,7 @@ body.ingame #phone{display:none}
 .pnote{list-style:none;background:#f3e0b6;border-radius:22px;padding:16px 28px;margin-top:12px;font-size:25px;line-height:1.6}.pnote li::before{content:"• "}
 .pok{display:block;margin:26px auto 0;width:320px;height:78px;padding:0;font-size:38px;color:#fff;background:linear-gradient(#ffc64d,#ff7f36);text-shadow:0 3px 0 #a8431a}
 .pop .mt{font-size:35px;margin:16px 6px 14px}.pop #solo{gap:16px 14px}.pop #solo button{height:112px;font-size:27px;border-width:4px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.pop #solo i{font-style:normal;font-size:40px}
+#askBg{z-index:12}.pop.ask{width:820px;text-align:center}.ask p{font-size:30px;line-height:1.5;color:#7d5c3c;margin:4px 0 26px}.ask .duo button{height:84px;font-size:36px}#askYes{color:#fff;background:linear-gradient(#ff8a6a,#d8433b)}
 
 </style>
 </head>
@@ -269,6 +270,7 @@ body.ingame #phone{display:none}
         <button class="pok">확인</button>
       </div>
     </div>
+    <div id="askBg" class="hide"><div class="wcard pop ask" role="alertdialog"><h2 id="askT"></h2><p id="askP"></p><div class="duo"><button id="askNo">계속하기</button><button id="askYes"></button></div></div></div>
     <div id="hud" class="hide">
       <div class="wcard" id="turnCard"><div id="turnName"></div><div class="tsub"><div id="turnTeam"></div><div id="hint"></div></div></div>
       <div class="wcard" id="resCard"><div class="cap">나온 윷</div><div id="throwName"></div><div id="sticks" class="sticks"></div><div id="pending"></div></div>
@@ -281,7 +283,7 @@ body.ingame #phone{display:none}
     </div>
     <div id="mg" class="hide"></div>
     <div id="mgFx"></div>
-    <div id="audioBtns"><button id="soundBtn">🔊 소리 켜기</button><button id="bgmBtn"></button></div>
+    <div id="audioBtns"><button id="soundBtn">🔊 소리 켜기</button><button id="bgmBtn"></button><button id="fullBtn"></button><button id="exitBtn">✕ 게임 종료</button></div>
     <button id="dupe" class="hide">다른 탭에서도 게임이 열려 있어 이 탭은 소리를 껐어요 · 누르면 여기서 켜기</button>
     <div id="status" class="hide"></div>
   </div>
@@ -5567,7 +5569,22 @@ function startHost(){
   $("autoBtn").onclick=auto;
   $("skipBtn").onclick=()=>{if(S.phase==="play"&&!busy){log("차례를 넘겼습니다");nextTurn()}};
   $("showQr").onclick=()=>{showQr=!showQr;render()};
-  $("resetBtn").onclick=()=>{if(busy)return;fx.hide();if(S.phase==="play"&&!confirm("진행 중인 게임을 끝낼까요?"))return;S=Object.assign(fresh(S.cfg,S.players.filter(p=>!p.bot)),{seq:S.seq});S.players.forEach(p=>p.ready=false);showQr=false;update()};
+  /* 브라우저 기본 확인창은 전체화면을 풀어 버리므로 화면 안에서 물음 */
+  const ask=(title,text,yes,fn)=>{$("askT").textContent=title;$("askP").textContent=text;$("askYes").textContent=yes;$("askBg").classList.remove("hide");$("askNo").focus();
+    const end=ok=>{$("askBg").classList.add("hide");snd.sfx("click",0,.6);if(ok)fn()};$("askYes").onclick=()=>end(true);$("askNo").onclick=()=>end(false);$("askBg").onclick=e=>{if(e.target===$("askBg"))end(false)}};
+  const reset=()=>{if(busy||mini.active())return setTimeout(reset,200);fx.hide();S=Object.assign(fresh(S.cfg,S.players.filter(p=>!p.bot)),{seq:S.seq});S.players.forEach(p=>p.ready=false);showQr=false;update()};
+  $("resetBtn").onclick=()=>{if(busy)return;S.phase==="play"?ask("새 게임을 할까요?","진행 중인 게임은 사라지고 시작 화면으로 돌아갑니다.","새 게임",reset):reset()};
+  /* 전체화면: 브라우저는 사람이 누른 순간에만 허락함 → 첫 누름과 시작 버튼에서 켬 */
+  const root=document.documentElement,isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),canFull=!!(root.requestFullscreen||root.webkitRequestFullscreen);
+  const goFull=()=>{if(isFull()||!canFull)return;try{const r=root.requestFullscreen?root.requestFullscreen({navigationUI:"hide"}):root.webkitRequestFullscreen();r&&r.catch&&r.catch(()=>{})}catch(e){}};
+  const offFull=()=>{try{const r=document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen();r&&r.catch&&r.catch(()=>{})}catch(e){}};
+  const fullText=()=>{$("fullBtn").textContent=isFull()?"🗗 전체화면 끄기":"⛶ 전체화면 켜기"};fullText();$("fullBtn").classList.toggle("hide",!canFull);
+  for(const n of ["fullscreenchange","webkitfullscreenchange"])document.addEventListener(n,fullText);
+  $("fullBtn").onclick=()=>isFull()?offFull():goFull();
+  let first=true;document.addEventListener("click",e=>{const b=e.target.closest("button"),own=b&&/^(fullBtn|exitBtn|askYes|askNo)$/.test(b.id);if(!own&&(first||(b&&(/^(startBtn|simBtn|resumeBtn)$/.test(b.id)||b.closest("#solo")))))goFull();first=false},true);
+  $("exitBtn").onclick=()=>ask("게임을 종료할까요?",S.phase==="play"?"하던 게임은 저장됩니다. 다시 열어 '이어서 하기'를 누르세요.":"휴대폰 연결도 함께 끊어집니다.","종료",()=>{
+    save();for(const c of conns.values())try{c.open&&c.send({t:"bye"})}catch(e){}
+    setTimeout(()=>{if(isFull())offFull();window.close();setTimeout(()=>location.replace("bye.html"),250)},250)});
   $("roster").onclick=e=>{const pid=e.target.dataset.kick;if(pid){S.players=S.players.filter(p=>p.pid!==pid);update()}};
 
   const showUrl=url=>{$("url").textContent=url;$("qr").replaceChildren();new QRCode($("qr"),{text:url,width:600,height:600,correctLevel:QRCode.CorrectLevel.M})};
@@ -5642,7 +5659,8 @@ function startPhone(code){
   const board=makeBoard($("pBoard"));
   const send=m=>{if(conn&&conn.open)conn.send({...m,pid})};
   const mini=makePhoneMinigame($("pMg"),send);
-  const status=msg=>{$("pStatus").textContent=msg;$("pStatus").classList.toggle("hide",!msg)};
+  let bye=false;
+  const status=msg=>{if(bye)msg="게임이 끝났어요. 이 창은 닫아도 됩니다.";$("pStatus").textContent=msg;$("pStatus").classList.toggle("hide",!msg)};
   $("nameIn").value=store.get("yut-name")||"";
 
   function connect(){
@@ -5653,7 +5671,7 @@ function startPhone(code){
     peer.on("open",()=>{
       conn=peer.connect(PREFIX+code,{reliable:true});
       conn.on("open",()=>{status("");send({t:"hello"})});
-      conn.on("data",d=>{lastMsg=Date.now();status("");if(d.t==="pong"&&d.at){const r=performance.now()-d.at;rtt=rtt==null?r:rtt*.6+r*.4;showRtt()}if(d.t==="view"){view=d;render()}});
+      conn.on("data",d=>{lastMsg=Date.now();if(d.t==="bye")bye=true;else if(d.t==="view")bye=false;status("");if(d.t==="pong"&&d.at){const r=performance.now()-d.at;rtt=rtt==null?r:rtt*.6+r*.4;showRtt()}if(d.t==="view"){view=d;render()}});
     });
     peer.on("error",e=>status(e.type==="peer-unavailable"?"큰 화면을 찾을 수 없어요. 큰 화면이 켜져 있는지 확인하세요.":"연결이 불안정합니다. 다시 시도 중…"));
   }
